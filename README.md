@@ -40,14 +40,18 @@ To make learning feel as natural and engaging as scrolling—transforming passiv
 
 You can configure and run the full fetch pipeline from one root file:
 
-- Config file: `fetch.config.json`
+- Config file: `config.json`
 - Runner command: `python3 fetch.py`
 
 Basic flow:
 
-1. Edit `fetch.config.json`:
+1. Edit `config.json`:
    - `project.title` for app title
-   - `topics` for your broad topic list
+   - `project.logo_path` for header logo image path
+   - `project.qr_code_path` for information-page QR image path
+   - `content_seed.expand_from_topics` for broad roots that will be branched into many subcategories
+   - `content_seed.use_categories_directly` for direct categories that are used as-is (no branching)
+   - `information` for all editable text in the Information page
    - `pipeline` for crawl/model/output behavior
 2. Run `python3 fetch.py`
 

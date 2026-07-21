@@ -23,19 +23,19 @@ def resolve_repo_path(repo_root: Path, raw_path: str) -> Path:
     return repo_root / path
 
 
-def parse_topics(raw_topics: Any) -> list[str]:
-    if not isinstance(raw_topics, list):
-        raise ValueError("Config field 'topics' must be an array of strings.")
+def parse_name_list(raw_values: Any, key: str) -> list[str]:
+    if raw_values is None:
+        return []
+    if not isinstance(raw_values, list):
+        raise ValueError(f"Config field '{key}' must be an array of strings.")
 
     parsed: list[str] = []
-    for value in raw_topics:
+    for value in raw_values:
         if not isinstance(value, str):
             continue
         cleaned = " ".join(value.strip().split())
         if cleaned:
             parsed.append(cleaned)
-    if not parsed:
-        raise ValueError("Config 'topics' must include at least one non-empty topic name.")
     return parsed
 
 
@@ -64,6 +64,23 @@ def as_str(value: Any, key: str) -> str | None:
         cleaned = value.strip()
         return cleaned if cleaned else None
     raise ValueError(f"Config '{key}' must be a string.")
+
+
+def as_str_list(value: Any, key: str) -> list[str] | None:
+    if value is None:
+        return None
+    if not isinstance(value, list):
+        raise ValueError(f"Config '{key}' must be an array of strings.")
+
+    cleaned_values: list[str] = []
+    for raw in value:
+        if not isinstance(raw, str):
+            continue
+        cleaned = raw.strip()
+        if cleaned:
+            cleaned_values.append(cleaned)
+
+    return cleaned_values
 
 
 def build_pipeline_command(
@@ -146,6 +163,8 @@ def print_manual(default_config_path: Path) -> None:
     print("")
     print("1) Edit root config file:")
     print(f"   {default_config_path}")
+    print("   - content_seed.expand_from_topics: broad topics to branch")
+    print("   - content_seed.use_categories_directly: categories to use as-is")
     print("2) Run:")
     print("   python3 fetch.py")
     print("")
@@ -156,7 +175,7 @@ def print_manual(default_config_path: Path) -> None:
 
 def main() -> int:
     repo_root = Path(__file__).resolve().parent
-    default_config_path = repo_root / "fetch.config.json"
+    default_config_path = repo_root / "config.json"
 
     parser = argparse.ArgumentParser(
         description="Run the topic-to-posts pipeline from one root config file."
@@ -165,7 +184,7 @@ def main() -> int:
         "--config",
         type=Path,
         default=default_config_path,
-        help="Path to fetch config JSON file.",
+        help="Path to root config JSON file.",
     )
     parser.add_argument(
         "--dry-run",
@@ -197,13 +216,64 @@ def main() -> int:
 
     try:
         title = "INF Forum"
+        logo_path = None
+        qr_code_path = None
         project_cfg = raw_config.get("project", {})
         if isinstance(project_cfg, dict):
             configured_title = as_str(project_cfg.get("title"), "project.title")
             if configured_title:
                 title = configured_title
+            logo_path = as_str(project_cfg.get("logo_path"), "project.logo_path")
+            qr_code_path = as_str(project_cfg.get("qr_code_path"), "project.qr_code_path")
 
-        topics = parse_topics(raw_config.get("topics"))
+        info_payload: dict[str, Any] = {}
+        information_cfg = raw_config.get("information")
+        if information_cfg is not None:
+            if not isinstance(information_cfg, dict):
+                raise ValueError("Config field 'information' must be a JSON object.")
+
+            info_fields = [
+                "about_heading",
+                "about_text",
+                "why_heading",
+                "why_text",
+                "matters_heading",
+                "sdg_heading",
+                "sdg_label",
+                "sdg_text",
+                "qr_label",
+            ]
+            for field in info_fields:
+                value = as_str(information_cfg.get(field), f"information.{field}")
+                if value:
+                    info_payload[field] = value
+
+            matters_points = as_str_list(
+                information_cfg.get("matters_points"),
+                "information.matters_points",
+            )
+            if matters_points:
+                info_payload["matters_points"] = matters_points
+
+        seeds_cfg = raw_config.get("content_seed")
+        if seeds_cfg is None:
+            seeds_cfg = {}
+        if not isinstance(seeds_cfg, dict):
+            raise ValueError("Config field 'content_seed' must be a JSON object.")
+
+        topics = parse_name_list(
+            seeds_cfg.get("expand_from_topics", raw_config.get("topics")),
+            "content_seed.expand_from_topics",
+        )
+        categories = parse_name_list(
+            seeds_cfg.get("use_categories_directly", raw_config.get("categories")),
+            "content_seed.use_categories_directly",
+        )
+        if not topics and not categories:
+            raise ValueError(
+                "Provide at least one item in content_seed.expand_from_topics or "
+                "content_seed.use_categories_directly."
+            )
 
         paths_cfg = raw_config.get("paths", {})
         if not isinstance(paths_cfg, dict):
@@ -224,15 +294,27 @@ def main() -> int:
             or "docs/data/site_config.json",
         )
 
-        write_json(topics_input_path, {"topics": topics})
         write_json(
-            site_config_path,
+            topics_input_path,
             {
-                "title": title,
                 "topics": topics,
-                "generated_at": datetime.now(timezone.utc).isoformat(),
+                "categories": categories,
             },
         )
+        site_config_payload: dict[str, Any] = {
+            "title": title,
+            "topics": topics,
+            "categories": categories,
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        if logo_path:
+            site_config_payload["logo_path"] = logo_path
+        if qr_code_path:
+            site_config_payload["qr_code_path"] = qr_code_path
+        if info_payload:
+            site_config_payload["information"] = info_payload
+
+        write_json(site_config_path, site_config_payload)
 
         command = build_pipeline_command(
             repo_root=repo_root,
@@ -244,7 +326,7 @@ def main() -> int:
         print(f"Config error: {error}", file=sys.stderr)
         return 1
 
-    print(f"Prepared topics input: {topics_input_path}")
+    print(f"Prepared seed input: {topics_input_path}")
     print(f"Prepared site config: {site_config_path}")
     print(f"Running command: {' '.join(command)}")
 

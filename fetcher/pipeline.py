@@ -60,6 +60,7 @@ def print_manual(parser: argparse.ArgumentParser, repo_root: Path) -> None:
     print("")
     print("Quick start (full run):")
     print("  python3 fetcher/pipeline.py --full --overwrite")
+    print("  (uses topics for branching; also supports direct categories in input)")
     print("")
     print("Run specific stage(s):")
     print("  python3 fetcher/pipeline.py --stage topic --overwrite")
@@ -68,8 +69,8 @@ def print_manual(parser: argparse.ArgumentParser, repo_root: Path) -> None:
     print("  python3 fetcher/pipeline.py --stage popularity --overwrite")
     print("")
     print("Stage aliases:")
-    print("- topic -> generate topic subcategories")
-    print("- expand -> fetch article titles for each generated subcategory")
+    print("- topic -> generate subcategories by branching broad topics")
+    print("- expand -> fetch article titles for generated + direct input categories")
     print("- generate -> build posts from titles with Ollama")
     print("- dedupe -> remove duplicate posts")
     print("- recategorize -> optional category correction pass")
@@ -78,6 +79,8 @@ def print_manual(parser: argparse.ArgumentParser, repo_root: Path) -> None:
     print("Important behavior:")
     print("- Recategorization is skipped by default in --full.")
     print("- Add --with-recategorize with --full to include it.")
+    print("- Broad topics are branched into many subcategories before expansion.")
+    print("- Direct categories are used as-is for expansion (no branching stage).")
     print("- By default, topic subcategories use local LLM suggestions via --model.")
     print("- Add --no-llm-subcategories to disable LLM for topic stage.")
     print("- No hardcoded fallback categories are injected.")
@@ -207,6 +210,44 @@ def extract_subcategories(topic_payload: dict[str, Any]) -> list[str]:
     return collected
 
 
+def parse_seed_list(raw_values: Any) -> list[str]:
+    if raw_values is None:
+        return []
+    if not isinstance(raw_values, list):
+        return []
+
+    parsed: list[str] = []
+    seen: set[str] = set()
+    for value in raw_values:
+        if not isinstance(value, str):
+            continue
+        cleaned = " ".join(value.strip().split())
+        if not cleaned:
+            continue
+        key = cleaned.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        parsed.append(cleaned)
+    return parsed
+
+
+def load_seed_input(input_path: Path) -> tuple[list[str], list[str]]:
+    with input_path.open("r", encoding="utf-8") as input_file:
+        payload = json.load(input_file)
+
+    if isinstance(payload, list):
+        return parse_seed_list(payload), []
+
+    if not isinstance(payload, dict):
+        print("Input must be a JSON object or a list of topic names.", file=sys.stderr)
+        raise SystemExit(1)
+
+    topics = parse_seed_list(payload.get("topics"))
+    categories = parse_seed_list(payload.get("categories"))
+    return topics, categories
+
+
 def build_social_categories_from_subcategories(
     subcategories: list[str],
     per_category_limit: int,
@@ -289,29 +330,43 @@ def stage_category_title_expansion(
     topic_subcategories_path: Path,
     social_categories_path: Path,
     categories_path: Path,
+    direct_categories: list[str],
+    include_topic_subcategories: bool,
 ) -> dict[str, Any]:
-    require_file(
-        topic_subcategories_path,
-        "Run with --stage topic first, or run --full.",
-    )
+    subcategories: list[str] = []
+    if include_topic_subcategories and topic_subcategories_path.exists():
+        with topic_subcategories_path.open("r", encoding="utf-8") as subcat_file:
+            topic_payload = json.load(subcat_file)
+        if not isinstance(topic_payload, dict):
+            print("topic_subcategories.json must be a JSON object.", file=sys.stderr)
+            raise SystemExit(1)
+        subcategories = extract_subcategories(topic_payload)
 
-    with topic_subcategories_path.open("r", encoding="utf-8") as subcat_file:
-        topic_payload = json.load(subcat_file)
-    if not isinstance(topic_payload, dict):
-        print("topic_subcategories.json must be a JSON object.", file=sys.stderr)
-        raise SystemExit(1)
+    category_inputs: list[str] = []
+    seen_inputs: set[str] = set()
+    for name in subcategories + direct_categories:
+        cleaned = " ".join(name.strip().split())
+        if not cleaned:
+            continue
+        key = cleaned.casefold()
+        if key in seen_inputs:
+            continue
+        seen_inputs.add(key)
+        category_inputs.append(cleaned)
 
-    subcategories = extract_subcategories(topic_payload)
-    if not subcategories:
-        print("No subcategories found after topic expansion.", file=sys.stderr)
+    if not category_inputs:
+        print(
+            "No categories available to expand. Provide input categories or run topic expansion.",
+            file=sys.stderr,
+        )
         raise SystemExit(1)
 
     categories_to_titles = build_social_categories_from_subcategories(
-        subcategories,
+        category_inputs,
         args.titles_per_category,
     )
     if not categories_to_titles:
-        print("No article titles were fetched from generated subcategories.", file=sys.stderr)
+        print("No article titles were fetched from the selected categories.", file=sys.stderr)
         raise SystemExit(1)
 
     total_titles = sum(len(titles) for titles in categories_to_titles.values())
@@ -320,6 +375,8 @@ def stage_category_title_expansion(
         "source": "topic_pipeline",
         "topic_input": str(args.input),
         "topic_subcategories_file": str(topic_subcategories_path),
+        "direct_categories_count": len(direct_categories),
+        "expanded_topic_subcategory_count": len(subcategories),
         "category_count": len(categories_to_titles),
         "total_titles": total_titles,
         "categories": categories_to_titles,
@@ -447,14 +504,11 @@ def stage_popularity_enrichment(
     return {"output": str(args.output)}
 
 
-def selected_stages(args: argparse.Namespace) -> list[str]:
+def selected_stages(args: argparse.Namespace, has_topics: bool) -> list[str]:
     if args.full:
-        names = [
-            "topic-subcategories",
-            "category-title-expansion",
-            "generate-posts",
-            "dedupe-posts",
-        ]
+        names = ["category-title-expansion", "generate-posts", "dedupe-posts"]
+        if has_topics:
+            names.insert(0, "topic-subcategories")
         if args.with_recategorize:
             names.append("recategorize-posts")
         names.append("popularity-enrichment")
@@ -523,7 +577,7 @@ def main() -> int:
         "--input",
         type=Path,
         default=repo_root / "input" / "topics.json",
-        help="Input topic JSON file.",
+        help="Input seed JSON file with 'topics' and/or 'categories'.",
     )
     parser.add_argument(
         "--output",
@@ -571,7 +625,13 @@ def main() -> int:
         print("Use either --full or --stage, not both.", file=sys.stderr)
         return 1
 
-    stages = selected_stages(args)
+    if not args.input.exists():
+        print(f"Input file not found: {args.input}", file=sys.stderr)
+        return 1
+
+    input_topics, input_categories = load_seed_input(args.input)
+
+    stages = selected_stages(args, has_topics=bool(input_topics))
     if not stages:
         print("No stages selected. Use --full or --stage. Use --manual for help.", file=sys.stderr)
         return 1
@@ -610,15 +670,25 @@ def main() -> int:
                 file=sys.stderr,
             )
 
+    if "topic-subcategories" in stages and not input_topics:
+        print(
+            "Topic stage selected but input has no topics. Add input.topics or skip --stage topic.",
+            file=sys.stderr,
+        )
+        return 1
+
+    if "category-title-expansion" in stages and not input_topics and not input_categories:
+        print(
+            "Category expansion needs at least one input topic or category.",
+            file=sys.stderr,
+        )
+        return 1
+
     topic_subcategories_path = data_dir / "topic_subcategories.json"
     social_categories_path = data_dir / "social_media_categories.json"
     categories_path = data_dir / "categories.json"
     working_posts_path = data_dir / "posts.pipeline.json"
     trace_path = data_dir / "pipeline_trace.json"
-
-    if "topic-subcategories" in stages and not args.input.exists():
-        print(f"Input file not found: {args.input}", file=sys.stderr)
-        return 1
 
     ensure_writable_outputs(
         outputs_for_stages(
@@ -638,6 +708,8 @@ def main() -> int:
         "stages_requested": stages,
         "overwrite": args.overwrite,
         "with_recategorize": args.with_recategorize,
+        "seed_topics_count": len(input_topics),
+        "seed_categories_count": len(input_categories),
         "stages": [],
     }
 
@@ -655,6 +727,8 @@ def main() -> int:
                     topic_subcategories_path,
                     social_categories_path,
                     categories_path,
+                    input_categories,
+                    include_topic_subcategories=bool(input_topics),
                 )
             elif stage_name == "generate-posts":
                 meta = stage_generate_posts(

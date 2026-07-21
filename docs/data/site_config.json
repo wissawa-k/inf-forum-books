@@ -1,7 +1,33 @@
 {
-  "title": "INF Forum",
+  "title": "My Learning Feed",
   "topics": [
-    "Dinosaur"
+    "Science",
+    "History",
+    "Technology"
   ],
-  "generated_at": "2026-07-21T17:57:15.817388+00:00"
+  "categories": [
+    "Physics",
+    "World history",
+    "Software"
+  ],
+  "generated_at": "2026-07-21T18:11:14.856456+00:00",
+  "logo_path": "./image/logo.svg",
+  "qr_code_path": "./image/Inforum-QR.svg",
+  "information": {
+    "about_heading": "About this project",
+    "about_text": "Describe what this learning feed is about and what kind of content people can explore.",
+    "why_heading": "Why we built it",
+    "why_text": "Explain the problem you want to solve and the learning experience you want to create.",
+    "matters_heading": "Why it matters",
+    "sdg_heading": "Sustainable Development Goal",
+    "sdg_label": "SDG 4 - Quality Education",
+    "sdg_text": "Explain how your project supports this goal.",
+    "qr_label": "Link to the website",
+    "matters_points": [
+      "Makes educational content easier to approach.",
+      "Encourages curiosity and self-directed learning.",
+      "Lightweight static website with no dedicated backend required.",
+      "Easy and inexpensive to deploy."
+    ]
+  }
 }

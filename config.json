@@ -1,0 +1,60 @@
+{
+  "project": {
+    "title": "My Learning Feed",
+    "logo_path": "./image/logo.svg",
+    "qr_code_path": "./image/Inforum-QR.svg"
+  },
+  "content_seed": {
+    "expand_from_topics": [
+      "Science",
+      "History",
+      "Technology"
+    ],
+    "use_categories_directly": [
+      "Physics",
+      "World history",
+      "Software"
+    ],
+    "guide": {
+      "topics": "Broad roots. The pipeline will branch and expand these into many subcategories before fetching posts.",
+      "categories": "Direct categories. The pipeline will use these as-is for title fetching and will not branch them further."
+    }
+  },
+  "paths": {
+    "topics_input": "input/topics.json",
+    "output_posts": "docs/data/posts.json",
+    "site_config": "docs/data/site_config.json"
+  },
+  "pipeline": {
+    "mode": "full",
+    "overwrite": true,
+    "with_recategorize": false,
+    "no_llm_subcategories": false,
+    "model": "qwen3:8b",
+    "llm_model": "qwen3:8b",
+    "llm_suggestions": 30,
+    "min_categories": 18,
+    "crawl_depth": 1,
+    "max_nodes": 120,
+    "titles_per_category": 300,
+    "batch_size": 12,
+    "days": 30
+  },
+  "information": {
+    "about_heading": "About this project",
+    "about_text": "Describe what this learning feed is about and what kind of content people can explore.",
+    "why_heading": "Why we built it",
+    "why_text": "Explain the problem you want to solve and the learning experience you want to create.",
+    "matters_heading": "Why it matters",
+    "matters_points": [
+      "Makes educational content easier to approach.",
+      "Encourages curiosity and self-directed learning.",
+      "Lightweight static website with no dedicated backend required.",
+      "Easy and inexpensive to deploy."
+    ],
+    "sdg_heading": "Sustainable Development Goal",
+    "sdg_label": "SDG 4 - Quality Education",
+    "sdg_text": "Explain how your project supports this goal.",
+    "qr_label": "Link to the website"
+  }
+}

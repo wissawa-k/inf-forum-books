@@ -41,19 +41,76 @@ function applySiteConfig(siteConfig) {
     if (!siteConfig || typeof siteConfig !== "object") {
         return;
     }
+
+    const setText = (elementId, value) => {
+        if (typeof value !== "string") {
+            return;
+        }
+        const cleaned = value.trim();
+        if (!cleaned) {
+            return;
+        }
+        const element = document.getElementById(elementId);
+        if (element) {
+            element.textContent = cleaned;
+        }
+    };
+
     const title = typeof siteConfig.title === "string" ? siteConfig.title.trim() : "";
-    if (!title) {
+    if (title) {
+        document.title = title;
+        const titleElement = document.getElementById("home-title-button");
+        if (titleElement) {
+            titleElement.textContent = title;
+        }
+    }
+
+    const logo = document.getElementById("home-logo-button");
+    const logoPath = typeof siteConfig.logo_path === "string" ? siteConfig.logo_path.trim() : "";
+    if (logo) {
+        if (logoPath) {
+            logo.src = logoPath;
+        }
+        if (title) {
+            logo.alt = `${title} logo`;
+        }
+    }
+
+    const qrImage = document.getElementById("info-qr-image");
+    const qrCodePath = typeof siteConfig.qr_code_path === "string" ? siteConfig.qr_code_path.trim() : "";
+    if (qrImage && qrCodePath) {
+        qrImage.src = qrCodePath;
+    }
+
+    const information = siteConfig.information;
+    if (!information || typeof information !== "object") {
         return;
     }
 
-    document.title = title;
-    const titleElement = document.getElementById("home-title-button");
-    if (titleElement) {
-        titleElement.textContent = title;
-    }
-    const logo = document.getElementById("home-logo-button");
-    if (logo) {
-        logo.alt = `${title} logo`;
+    setText("info-about-heading", information.about_heading);
+    setText("info-about-text", information.about_text);
+    setText("info-why-heading", information.why_heading);
+    setText("info-why-text", information.why_text);
+    setText("info-matters-heading", information.matters_heading);
+    setText("info-sdg-heading", information.sdg_heading);
+    setText("info-sdg-label", information.sdg_label);
+    setText("info-sdg-text", information.sdg_text);
+    setText("info-qr-label", information.qr_label);
+
+    if (Array.isArray(information.matters_points)) {
+        const points = information.matters_points
+            .filter(value => typeof value === "string")
+            .map(value => value.trim())
+            .filter(Boolean);
+        const mattersList = document.getElementById("info-matters-list");
+        if (mattersList && points.length > 0) {
+            mattersList.innerHTML = "";
+            points.forEach(point => {
+                const item = document.createElement("li");
+                item.textContent = point;
+                mattersList.appendChild(item);
+            });
+        }
     }
 }
 

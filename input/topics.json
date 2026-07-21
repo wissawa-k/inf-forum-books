@@ -1,5 +1,12 @@
 {
   "topics": [
-    "Dinosaur"
+    "Science",
+    "History",
+    "Technology"
+  ],
+  "categories": [
+    "Physics",
+    "World history",
+    "Software"
   ]
 }
