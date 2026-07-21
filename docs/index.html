@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>INF Forum</title>
+    <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+    <div class="page">
+        <header class="site-header">
+            <div class="site-header-top">
+                <img id="home-logo-button" class="site-logo" src="./image/logo.svg" alt="INF Forum logo" />
+                <h1 id="home-title-button">INF Forum</h1>
+            </div>
+            <div class="site-nav">
+                <button id="feed-nav-button" type="button" class="header-button">Feed</button>
+                <button id="profile-nav-button" type="button" class="header-button">Profile</button>
+                <button id="info-nav-button" type="button" class="header-button">Information</button>
+            </div>
+            <p class="site-tagline">Topic feed, one scroll at a time.</p>
+        </header>
+
+        <main>
+            <section id="category-gate" class="panel">
+                <h2>Choose your categories</h2>
+                <p>Select at least 3 categories to enter the site.</p>
+                <form id="category-form">
+                    <div id="category-options" class="category-grid"></div>
+                    <p id="category-status" class="status">0 selected (minimum 3)</p>
+                    <button id="enter-button" type="submit" disabled>Enter</button>
+                </form>
+            </section>
+
+            <section id="content" class="content hidden">
+                <h2>Your feed</h2>
+                <p id="feed-status" class="feed-status"></p>
+                <div id="posts" class="feed"></div>
+                <div id="scroll-sentinel" class="scroll-sentinel"></div>
+            </section>
+
+            <section id="profile-page" class="panel hidden">
+                <h2>Your profile</h2>
+                <p>Edit preferred categories and view your usage stats.</p>
+                <form id="profile-form">
+                    <div id="profile-category-options" class="category-grid"></div>
+                    <p id="profile-category-status" class="status"></p>
+                    <button id="profile-save-button" type="submit">Save profile</button>
+                    <button id="profile-delete-button" type="button" class="danger-button">Delete saved data</button>
+                </form>
+                <div class="profile-stats">
+                    <p class="profile-stat"><span>Posts seen</span><strong id="profile-posts-seen">0</strong></p>
+                    <p class="profile-stat"><span>Time on site</span><strong id="profile-time-on-site">0m 0s</strong></p>
+                    <p class="profile-stat"><span>Sessions</span><strong id="profile-sessions">0</strong></p>
+                </div>
+                <div class="profile-liked-posts">
+                    <h3>Liked posts</h3>
+                    <input
+                        id="profile-liked-posts-search"
+                        class="profile-liked-posts-search"
+                        type="search"
+                        placeholder="Search liked posts"
+                        autocomplete="off"
+                    />
+                    <p id="profile-liked-posts-status" class="status">No liked posts yet.</p>
+                    <ul id="profile-liked-posts" class="profile-liked-posts-list"></ul>
+                </div>
+            </section>
+
+            <section id="info-page" class="panel hidden">
+                <h2>Information</h2>
+                <h3>About Inf-Forum</h3>
+                <p>
+                    Inf-Forum is a project that explores a different way of learning by presenting educational
+                    content in a familiar feed. Instead of reading through long articles, users can quickly discover
+                    interesting facts about history, science, technology, and more through bite-sized posts inspired
+                    by everyday browsing experiences.
+                </p>
+                <h3>Why we built it</h3>
+                <p>
+                    Most platforms today are designed to keep people scrolling, but not necessarily learning.
+                    Inf-Forum takes that same familiar browsing experience and uses it to encourage curiosity,
+                    helping users discover something new each time they open the app.
+                </p>
+                <h3>Why it matters</h3>
+                <ul>
+                    <li>Makes educational content easier to approach.</li>
+                    <li>Encourages curiosity and self-directed learning.</li>
+                    <li>Lightweight static website with no dedicated backend required.</li>
+                    <li>Easy and inexpensive to deploy.</li>
+                </ul>
+                <h3>Sustainable Development Goal</h3>
+                <p><strong>SDG 4 - Quality Education</strong></p>
+                <p>
+                    Inf-Forum supports Quality Education by making learning more accessible, engaging,
+                    and easier to explore through modern web technologies.
+                </p>
+                <div class="info-qr-wrap">
+                    <p class="info-qr-label">Link to the website</p>
+                    <img class="info-qr-image" src="./image/Inforum-QR.svg" alt="INF Forum QR code" />
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="./app.js"></script>
+</body>
+</html>
