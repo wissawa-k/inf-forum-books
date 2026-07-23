@@ -1,19 +1,14 @@
 {
   "project": {
-    "title": "My Learning Feed",
+    "title": "INF Forum: Books",
     "logo_path": "./image/logo.svg",
     "qr_code_path": "./image/Inforum-QR.svg"
   },
   "content_seed": {
     "expand_from_topics": [
-      "Science",
-      "History",
-      "Technology"
+      "Books"
     ],
     "use_categories_directly": [
-      "Physics",
-      "World history",
-      "Software"
     ],
     "guide": {
       "topics": "Broad roots. The pipeline will branch and expand these into many subcategories before fetching posts.",

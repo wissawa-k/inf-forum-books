@@ -1,16 +1,10 @@
 {
-  "title": "My Learning Feed",
+  "title": "INF Forum: Books",
   "topics": [
-    "Science",
-    "History",
-    "Technology"
+    "Books"
   ],
-  "categories": [
-    "Physics",
-    "World history",
-    "Software"
-  ],
-  "generated_at": "2026-07-21T18:11:14.856456+00:00",
+  "categories": [],
+  "generated_at": "2026-07-23T02:41:51.050633+00:00",
   "logo_path": "./image/logo.svg",
   "qr_code_path": "./image/Inforum-QR.svg",
   "information": {

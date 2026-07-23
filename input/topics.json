@@ -1,12 +1,6 @@
 {
   "topics": [
-    "Science",
-    "History",
-    "Technology"
+    "Books"
   ],
-  "categories": [
-    "Physics",
-    "World history",
-    "Software"
-  ]
+  "categories": []
 }
